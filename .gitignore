@@ -8,3 +8,5 @@
 /gradle
 /gradlew
 /gradlew.bat
+config.bat
+node_modules
