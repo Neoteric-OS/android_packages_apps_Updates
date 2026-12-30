@@ -1,6 +1,5 @@
 /*
- * Copyright (C) 2017 The LineageOS Project
- * Copyright (C) 2019 The PixelExperience Project
+ * Copyright (C) 2025-2026 Neoteric OS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,12 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.neoteric.ota;
+package org.neoteric.ota.prefs
 
-import com.android.settingslib.collapsingtoolbar.CollapsingToolbarBaseActivity;
+import android.content.Context
+import android.util.AttributeSet
+import androidx.preference.Preference
+import org.neoteric.ota.R
 
-public abstract class UpdatesListActivity extends CollapsingToolbarBaseActivity {
-    public abstract void showSnackbar(int stringId, int duration);
-
-    public abstract void showSnackbar(String text, int duration);
+class ChangelogPreference @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : Preference(context, attrs) {
+    init {
+        layoutResource = R.layout.pref_changelog
+    }
 }

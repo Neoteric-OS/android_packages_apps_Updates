@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2017 The LineageOS Project
  * Copyright (C) 2019 The PixelExperience Project
+ * Copyright (C) 2025-2026 Neoteric OS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,9 +15,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.neoteric.ota.model;
+package org.neoteric.ota.model
 
-public enum UpdateStatus {
+enum class UpdateStatus {
     UNKNOWN,
     STARTING,
     DOWNLOADING,
@@ -30,10 +31,10 @@ public enum UpdateStatus {
     INSTALLING,
     INSTALLATION_FAILED;
 
-    public static final class Persistent {
-        public static final int UNKNOWN = 0;
-        public static final int STARTING_DOWNLOAD = 1;
-        public static final int DOWNLOADING = 2;
-        public static final int VERIFIED = 3;
+    object Persistent {
+        const val UNKNOWN = 0
+        const val STARTING_DOWNLOAD = 1
+        const val DOWNLOADING = 2
+        const val VERIFIED = 3
     }
 }

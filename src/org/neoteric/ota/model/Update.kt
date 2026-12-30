@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2017 The LineageOS Project
  * Copyright (C) 2019 The PixelExperience Project
+ * Copyright (C) 2025-2026 Neoteric OS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,22 +15,25 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.neoteric.ota.model;
+package org.neoteric.ota.model
 
-import java.util.ArrayList;
+import java.io.File
 
-public interface UpdateBaseInfo {
-    String getName();
+data class Update(
+    val name: String,
+    val downloadId: String,
+    val timestamp: Long,
+    val version: String,
+    val downloadUrl: String = "",
+    var fileSize: Long = 0L,
+    val hash: String = "",
+    var status: UpdateStatus = UpdateStatus.UNKNOWN,
+    var file: File? = null,
+) {
+    val isLocal: Boolean
+        get() = downloadId == LOCAL_ID
 
-    String getDownloadId();
-
-    long getTimestamp();
-
-    String getVersion();
-
-    String getDownloadUrl();
-
-    long getFileSize();
-
-    String getHash();
+    companion object {
+        const val LOCAL_ID = "local"
+    }
 }

@@ -5,7 +5,7 @@
         <item name="colorPrimary">@color/theme_primary</item>
         <item name="colorPrimaryDark">@color/theme_primary</item>
         <item name="colorAccent">@color/theme_accent</item>
-        <item name="colorControlNormal">@color/theme_accent</item>
+        <item name="colorControlNormal">?android:attr/colorControlNormal</item>
         <item name="android:windowLightStatusBar">@bool/theme_is_light</item>
         <item name="android:windowLightNavigationBar">@bool/theme_is_light</item>
         <item name="android:windowBackground">@color/theme_primary</item>

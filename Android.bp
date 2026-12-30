@@ -16,24 +16,18 @@ android_app {
         "default-permissions_org.neoteric.ota",
     ],
     srcs: [
-        "src/**/*.java",
+        "src/**/*.kt",
     ],
     system_ext_specific: true,
     static_libs: [
         "androidx.appcompat_appcompat",
-        "androidx.cardview_cardview",
+        "androidx.core_core-ktx",
+        "androidx.lifecycle_lifecycle-runtime-ktx",
         "androidx.localbroadcastmanager_localbroadcastmanager",
         "androidx.preference_preference",
-        "androidx.recyclerview_recyclerview",
         "com.google.android.material_material",
-        "gson",
+        "kotlinx-coroutines-android",
     ],
-}
-
-java_import {
-    name: "gson",
-    jars: ["libs/gson.jar"],
-    sdk_version: "current",
 }
 
 prebuilt_etc {
