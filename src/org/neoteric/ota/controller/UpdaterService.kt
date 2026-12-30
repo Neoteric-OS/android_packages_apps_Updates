@@ -35,6 +35,7 @@ import org.neoteric.ota.R
 import org.neoteric.ota.UpdaterReceiver
 import org.neoteric.ota.UpdatesActivity
 import org.neoteric.ota.UpdatesCheckReceiver
+import org.neoteric.ota.misc.StringGenerator
 import org.neoteric.ota.misc.Utils
 import org.neoteric.ota.model.UpdateStatus
 import java.text.NumberFormat
@@ -220,8 +221,7 @@ class UpdaterService : Service() {
                     )
                     .setOngoing(true)
                     .setAutoCancel(false)
-                setNotificationTitle(getString(R.string.downloading_notification))
-                notificationManager.notify(NOTIFICATION_ID, notificationBuilder.build())
+                updateDownloadProgressNotification()
             }
             UpdateStatus.PAUSED -> {
                 stopForeground(STOP_FOREGROUND_DETACH)
@@ -343,10 +343,21 @@ class UpdaterService : Service() {
 
     private fun handleDownloadProgressChange() {
         if (!updaterController.isDownloading) return
-        val progress = updaterController.downloadInfo.progress.coerceIn(0, 100)
+        updateDownloadProgressNotification()
+    }
+
+    private fun updateDownloadProgressNotification() {
+        val downloadInfo = updaterController.downloadInfo
+        val progress = downloadInfo.progress.coerceIn(0, 100)
         notificationBuilder.setProgress(100, progress, progress == 0)
         val percentage = NumberFormat.getPercentInstance().format(progress / 100.0)
         setNotificationTitle(getString(R.string.downloading_notification))
+        val eta = downloadInfo.eta
+        if (eta > 0L) {
+            val etaString = StringGenerator.formatETA(this, eta * 1_000L)
+            notificationBuilder.setContentText(etaString)
+            notificationStyle.bigText(etaString)
+        }
         notificationStyle.setSummaryText(percentage)
         notificationManager.notify(NOTIFICATION_ID, notificationBuilder.build())
     }
@@ -368,7 +379,9 @@ class UpdaterService : Service() {
 
     private fun setNotificationTitle(title: String) {
         notificationStyle.setSummaryText(null)
+        notificationStyle.bigText(null)
         notificationBuilder.setContentTitle(title)
+        notificationBuilder.setContentText(null)
     }
 
     private fun getDownloadControlPendingIntent(control: Int): PendingIntent {
