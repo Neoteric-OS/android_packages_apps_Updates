@@ -27,14 +27,14 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.ImageView
 import android.widget.PopupWindow
-import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import org.neoteric.ota.R
 import org.neoteric.ota.UpdatesActivity
 import org.neoteric.ota.controller.UpdaterController
@@ -61,12 +61,12 @@ class UpdaterCardPreference @JvmOverloads constructor(
 
     private var downloadId: String? = null
 
-    private var actionButton: Button? = null
+    private var actionButton: MaterialButton? = null
     private var optionsButton: ImageView? = null
     private var buildDate: TextView? = null
     private var buildName: TextView? = null
     private var buildSize: TextView? = null
-    private var progressBar: ProgressBar? = null
+    private var progressBar: LinearProgressIndicator? = null
     private var progressText: TextView? = null
 
     init {
@@ -85,20 +85,20 @@ class UpdaterCardPreference @JvmOverloads constructor(
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
 
-        actionButton = holder.findViewById(R.id.update_action) as? Button
+        actionButton = holder.findViewById(R.id.update_action) as? MaterialButton
         optionsButton = holder.findViewById(R.id.options_action) as? ImageView
         buildDate = holder.findViewById(R.id.build_date) as? TextView
         buildName = holder.findViewById(R.id.build_name) as? TextView
         buildSize = holder.findViewById(R.id.build_size) as? TextView
-        progressBar = holder.findViewById(R.id.progress_bar) as? ProgressBar
+        progressBar = holder.findViewById(R.id.progress_bar) as? LinearProgressIndicator
         progressText = holder.findViewById(R.id.progress_text) as? TextView
 
         val actionBtn = actionButton ?: return
         val update = if (downloadId != null) updaterController.currentUpdate else null
         if (update == null) {
             actionBtn.isEnabled = false
-            actionBtn.alpha = 0.5f
             actionBtn.setText(R.string.action_download)
+            actionBtn.icon = null
             optionsButton?.visibility = View.GONE
             return
         }
@@ -131,7 +131,7 @@ class UpdaterCardPreference @JvmOverloads constructor(
         }
     }
 
-    private fun handleActiveStatus(update: Update, actionBtn: Button) {
+    private fun handleActiveStatus(update: Update, actionBtn: MaterialButton) {
         var canDelete = false
         val downloadInfo = updaterController.downloadInfo
         val installInfo = updaterController.installInfo
@@ -164,10 +164,7 @@ class UpdaterCardPreference @JvmOverloads constructor(
                     )
                 }
                 setButtonAction(actionBtn, update, Action.PAUSE, enabled = !isStarting)
-                progressBar?.apply {
-                    isIndeterminate = isStarting
-                    progress = progressValue
-                }
+                updateProgressBar(indeterminate = isStarting, progress = progressValue)
             }
             updaterController.isInstallingUpdate -> {
                 setButtonAction(
@@ -191,15 +188,12 @@ class UpdaterCardPreference @JvmOverloads constructor(
                 } else {
                     statusLabel
                 }
-                progressBar?.apply {
-                    isIndeterminate = installInfo.progress <= 0
-                    progress = installProgress
-                }
+                updateProgressBar(indeterminate = installInfo.progress <= 0, progress = installProgress)
             }
             updaterController.isVerifyingUpdate -> {
                 setButtonAction(actionBtn, update, Action.INSTALL, enabled = false)
                 progressText?.setText(R.string.list_verifying_update)
-                progressBar?.isIndeterminate = true
+                updateProgressBar(indeterminate = true)
             }
             else -> {
                 val isStarting = update.status == UpdateStatus.STARTING
@@ -216,10 +210,7 @@ class UpdaterCardPreference @JvmOverloads constructor(
                     total,
                     percentage,
                 )
-                progressBar?.apply {
-                    isIndeterminate = false
-                    progress = progressValue
-                }
+                updateProgressBar(indeterminate = false, progress = progressValue)
             }
         }
 
@@ -230,7 +221,16 @@ class UpdaterCardPreference @JvmOverloads constructor(
         buildSize?.visibility = View.GONE
     }
 
-    private fun handleNotActiveStatus(update: Update, actionBtn: Button) {
+    private fun updateProgressBar(indeterminate: Boolean, progress: Int = 0) {
+        val bar = progressBar ?: return
+        if (indeterminate) {
+            bar.isIndeterminate = true
+        } else {
+            bar.setProgressCompat(progress, true)
+        }
+    }
+
+    private fun handleNotActiveStatus(update: Update, actionBtn: MaterialButton) {
         when {
             Utils.getPersistentStatus(context) == UpdateStatus.Persistent.VERIFIED -> {
                 setupOptionMenuListeners(update, canDelete = true)
@@ -244,7 +244,6 @@ class UpdaterCardPreference @JvmOverloads constructor(
             !Utils.canInstall(update) -> {
                 setupOptionMenuListeners(update, canDelete = false)
                 actionBtn.isEnabled = false
-                actionBtn.alpha = 0.5f
             }
             else -> {
                 setupOptionMenuListeners(update, canDelete = false)
@@ -259,7 +258,12 @@ class UpdaterCardPreference @JvmOverloads constructor(
         buildName?.isSelected = true
     }
 
-    private fun setButtonAction(button: Button, update: Update, action: Action, enabled: Boolean) {
+    private fun setButtonAction(
+        button: MaterialButton,
+        update: Update,
+        action: Action,
+        enabled: Boolean,
+    ) {
         val (textRes, iconRes, onClick) = when (action) {
             Action.DOWNLOAD -> Triple(
                 R.string.action_download,
@@ -306,9 +310,8 @@ class UpdaterCardPreference @JvmOverloads constructor(
         }
 
         button.setText(textRes)
-        button.setCompoundDrawablesWithIntrinsicBounds(iconRes, 0, 0, 0)
+        button.setIconResource(iconRes)
         button.isEnabled = enabled
-        button.alpha = if (enabled) 1f else 0.5f
         button.setOnClickListener {
             if (enabled) {
                 Utils.doHapticFeedback(context, vibrator)
@@ -327,7 +330,7 @@ class UpdaterCardPreference @JvmOverloads constructor(
             updaterController.isInstallingUpdate
 
     private fun buildDeleteDialog(): AlertDialog.Builder =
-        AlertDialog.Builder(context, R.style.AppTheme_AlertDialogStyle)
+        AlertDialog.Builder(context)
             .setTitle(R.string.confirm_delete_dialog_title)
             .setMessage(R.string.confirm_delete_dialog_message)
             .setPositiveButton(android.R.string.ok) { _, _ ->
@@ -381,7 +384,7 @@ class UpdaterCardPreference @JvmOverloads constructor(
                 res.getInteger(R.integer.battery_ok_percentage_discharging),
                 res.getInteger(R.integer.battery_ok_percentage_charging),
             )
-            return AlertDialog.Builder(context, R.style.AppTheme_AlertDialogStyle)
+            return AlertDialog.Builder(context)
                 .setTitle(R.string.dialog_battery_low_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null)
@@ -393,7 +396,7 @@ class UpdaterCardPreference @JvmOverloads constructor(
             R.string.apply_update_dialog_message to " (${Constants.DOWNLOAD_PATH})"
         }
 
-        return AlertDialog.Builder(context, R.style.AppTheme_AlertDialogStyle)
+        return AlertDialog.Builder(context)
             .setTitle(R.string.apply_update_dialog_title)
             .setMessage(
                 context.getString(resId, update.name, context.getString(android.R.string.ok)) +

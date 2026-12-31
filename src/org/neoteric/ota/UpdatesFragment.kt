@@ -17,7 +17,6 @@ package org.neoteric.ota
 
 import android.annotation.SuppressLint
 import android.app.AlertDialog
-import android.app.ProgressDialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -25,9 +24,9 @@ import android.os.Bundle
 import android.os.RecoverySystem
 import android.provider.OpenableColumns.DISPLAY_NAME
 import android.util.Log
+import android.view.ContextThemeWrapper
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.view.ContextThemeWrapper
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
@@ -83,8 +82,7 @@ class UpdatesFragment : SettingsBasePreferenceFragment() {
     private var importJob: Job? = null
     private var changelogJob: Job? = null
 
-    @Suppress("DEPRECATION")
-    private var importDialog: ProgressDialog? = null
+    private var importDialog: AlertDialog? = null
 
     private val openDocumentLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -203,7 +201,6 @@ class UpdatesFragment : SettingsBasePreferenceFragment() {
         updaterPref?.setDownloadId(downloadId)
     }
 
-    @Suppress("DEPRECATION")
     private fun startLocalImport(uri: Uri) {
         val ctx = context ?: return
         val fileName = ctx.contentResolver.query(uri, arrayOf(DISPLAY_NAME), null, null, null)
@@ -217,15 +214,11 @@ class UpdatesFragment : SettingsBasePreferenceFragment() {
             } ?: return
 
         dismissImportDialog()
-        importDialog = ProgressDialog(
-            ContextThemeWrapper(ctx, R.style.AppTheme_AlertDialogStyle)
-        ).apply {
-            setTitle(getString(R.string.local_update_title))
-            setMessage(getString(R.string.local_update_import_progress))
-            isIndeterminate = true
-            setCancelable(false)
-            show()
-        }
+        importDialog = AlertDialog.Builder(ctx)
+            .setTitle(R.string.local_update_title)
+            .setView(R.layout.dialog_import_progress)
+            .setCancelable(false)
+            .show()
 
         importJob?.cancel()
         importJob = viewLifecycleOwner.lifecycleScope.launch {
@@ -248,7 +241,7 @@ class UpdatesFragment : SettingsBasePreferenceFragment() {
                     hideUpdaterPref()
                 }
 
-                AlertDialog.Builder(currentContext, R.style.AppTheme_AlertDialogStyle)
+                AlertDialog.Builder(currentContext)
                     .setTitle(R.string.local_update_title)
                     .setMessage(getString(R.string.local_update_import_success, update.name))
                     .setPositiveButton(R.string.local_update_import_install) { _, _ ->
@@ -404,8 +397,13 @@ class UpdatesFragment : SettingsBasePreferenceFragment() {
     }
 
     private fun showSnackbar(stringId: Int, duration: Int) {
+        val ctx = context ?: return
         val anchor = activity?.findViewById<View>(R.id.main_container) ?: return
-        Snackbar.make(anchor, stringId, duration).show()
+        val themedContext = ContextThemeWrapper(
+            ctx,
+            com.google.android.material.R.style.Theme_Material3_DynamicColors_DayNight,
+        )
+        Snackbar.make(themedContext, anchor, getString(stringId), duration).show()
     }
 
     private fun openUrl(url: String) {

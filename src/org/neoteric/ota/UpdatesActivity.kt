@@ -30,12 +30,12 @@ import android.os.IBinder
 import android.os.Looper
 import android.util.Log
 import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.CheckBox
-import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
@@ -244,7 +244,7 @@ class UpdatesActivity : CollapsingToolbarBaseActivity(), UpdatesFragment.UpdateL
 
     private fun showRestartPendingDialog() {
         if (isFinishing || isDestroyed || restartDialog?.isShowing == true) return
-        restartDialog = AlertDialog.Builder(this, R.style.AppTheme_AlertDialogStyle)
+        restartDialog = AlertDialog.Builder(this)
             .setTitle(R.string.reboot_needed_dialog_title)
             .setMessage(R.string.reboot_needed_dialog_summary)
             .setPositiveButton(R.string.reboot) { _, _ -> Utils.rebootDevice(this) }
@@ -271,6 +271,10 @@ class UpdatesActivity : CollapsingToolbarBaseActivity(), UpdatesFragment.UpdateL
     private fun setupRefreshComponents() {
         swipeRefresh = findViewById<SwipeRefreshLayout>(R.id.swiperefresh).apply {
             isEnabled = false
+            setColorSchemeColors(getColor(R.color.settingslib_materialColorPrimary))
+            setProgressBackgroundColorSchemeColor(
+                getColor(R.color.settingslib_materialColorSurfaceContainerHigh)
+            )
         }
         updateRefreshButtonState(false)
     }
@@ -295,7 +299,10 @@ class UpdatesActivity : CollapsingToolbarBaseActivity(), UpdatesFragment.UpdateL
 
     private fun updateLottieColor(animationView: LottieAnimationView?) {
         animationView ?: return
-        val iconColor = resolveThemeColor(android.R.attr.colorControlNormal, R.color.theme_accent)
+        val iconColor = resolveThemeColor(
+            android.R.attr.colorControlNormal,
+            R.color.settingslib_materialColorOnSurfaceVariant,
+        )
         animationView.addValueCallback(
             KeyPath("**"),
             LottieProperty.COLOR,
@@ -304,7 +311,7 @@ class UpdatesActivity : CollapsingToolbarBaseActivity(), UpdatesFragment.UpdateL
 
         val tickColor = resolveThemeColor(
             android.R.attr.textColorPrimaryInverse,
-            android.R.color.white,
+            R.color.settingslib_materialColorSurfaceContainer,
         )
         animationView.addValueCallback(
             KeyPath("tick Outlines", "**"),
@@ -552,11 +559,11 @@ class UpdatesActivity : CollapsingToolbarBaseActivity(), UpdatesFragment.UpdateL
 
     private fun showSnackbar(text: String, duration: Int) {
         val anchor = findViewById<View>(R.id.view_snackbar) ?: return
-        Snackbar.make(anchor, text, duration).apply {
-            view.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)
-                ?.setTextColor(getColor(R.color.text_primary))
-            show()
-        }
+        val themedContext = ContextThemeWrapper(
+            this,
+            com.google.android.material.R.style.Theme_Material3_DynamicColors_DayNight,
+        )
+        Snackbar.make(themedContext, anchor, text, duration).show()
     }
 
     private fun startDownloadWithWarning() {
@@ -577,7 +584,7 @@ class UpdatesActivity : CollapsingToolbarBaseActivity(), UpdatesFragment.UpdateL
             setText(R.string.checkbox_metered_network_warning)
         }
 
-        AlertDialog.Builder(this, R.style.AppTheme_AlertDialogStyle)
+        AlertDialog.Builder(this)
             .setTitle(R.string.update_over_metered_network_title)
             .setMessage(R.string.update_over_metered_network_message)
             .setView(checkboxView)
